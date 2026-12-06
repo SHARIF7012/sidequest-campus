@@ -1,0 +1,13 @@
+# Database credentials
+.env
+config.local.php
+
+# Editor settings
+.vscode/
+
+# Log files
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
