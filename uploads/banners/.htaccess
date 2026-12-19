@@ -1,0 +1,8 @@
+Options -ExecCGI -Includes -Indexes -MultiViews
+SetHandler default-handler
+Require all denied
+<FilesMatch "^[0-9a-f]{32}\.(jpg|png|webp)$">
+    Require all granted
+</FilesMatch>
+AddType image/webp .webp
+Header always set X-Content-Type-Options "nosniff"
