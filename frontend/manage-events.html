@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Events - SideQuest Campus</title>
-    <link rel="stylesheet" href="/sidequest-campus/frontend/css/style.css">
+
+    <link rel="stylesheet"
+          href="/sidequest-campus/frontend/css/style.css">
 
     <style>
         .attendees-modal {
@@ -12,10 +14,10 @@
             position: fixed;
             inset: 0;
             z-index: 1000;
-            background: rgba(0, 0, 0, 0.55);
             align-items: center;
             justify-content: center;
             padding: 20px;
+            background: rgba(0, 0, 0, 0.55);
         }
 
         .attendees-box {
@@ -60,7 +62,6 @@
         }
 
         .attendee-button {
-            margin-top: 8px;
             margin-left: 5px;
             padding: 8px 11px;
             border: none;
@@ -120,7 +121,7 @@
     </div>
 
     <p id="message" class="section-description">
-        Loading your events...
+        Checking login session...
     </p>
 
     <div class="table-container">
@@ -146,7 +147,7 @@
     <div class="attendees-box">
 
         <div class="attendees-header">
-            <h2 id="attendeesTitle">Event Attendees</h2>
+            <h2>Event Attendees</h2>
 
             <button class="close-modal" onclick="closeAttendees()">
                 &times;
@@ -155,7 +156,7 @@
 
         <p id="attendeesMessage">Loading attendees...</p>
 
-        <table id="attendeesTable" class="attendees-table">
+        <table class="attendees-table">
             <thead>
                 <tr>
                     <th>Full Name</th>
@@ -210,13 +211,21 @@
 
     async function loadHostedEvents() {
         try {
-            const response = await fetch("../api/my_hosted_events.php", {
-                method: "GET",
-                credentials: "include",
-                cache: "no-store"
-            });
+            const response = await fetch(
+                "../api/my_hosted_events.php",
+                {
+                    method: "GET",
+                    credentials: "include",
+                    cache: "no-store"
+                }
+            );
 
             const result = await response.json();
+
+            if (response.status === 401) {
+                window.location.href = "login-register.html";
+                return;
+            }
 
             if (!response.ok) {
                 message.textContent =
@@ -225,8 +234,12 @@
             }
 
             if (!Array.isArray(result) || result.length === 0) {
-                message.textContent = "You have not hosted any events yet.";
-                document.getElementById("eventsTable").style.display = "none";
+                message.textContent =
+                    "You have not hosted any events yet.";
+
+                document.getElementById("eventsTable").style.display =
+                    "none";
+
                 return;
             }
 
@@ -236,7 +249,10 @@
             let totalSlots = 0;
 
             result.forEach(event => {
-                totalParticipants += Number(event.participant_count || 0);
+                totalParticipants += Number(
+                    event.participant_count || 0
+                );
+
                 totalSlots += Number(event.max_slots || 0);
 
                 const row = document.createElement("tr");
@@ -266,10 +282,14 @@
                 eventsBody.appendChild(row);
             });
 
-            document.getElementById("totalEvents").textContent = result.length;
+            document.getElementById("totalEvents").textContent =
+                result.length;
+
             document.getElementById("totalParticipants").textContent =
                 totalParticipants;
-            document.getElementById("totalSlots").textContent = totalSlots;
+
+            document.getElementById("totalSlots").textContent =
+                totalSlots;
 
         } catch (error) {
             console.error(error);
@@ -300,6 +320,11 @@
             );
 
             const result = await response.json();
+
+            if (response.status === 401) {
+                window.location.href = "login-register.html";
+                return;
+            }
 
             if (!response.ok) {
                 attendeesMessage.textContent =
@@ -335,7 +360,8 @@
     }
 
     function closeAttendees() {
-        document.getElementById("attendeesModal").style.display = "none";
+        document.getElementById("attendeesModal").style.display =
+            "none";
     }
 
     window.addEventListener("click", function (event) {

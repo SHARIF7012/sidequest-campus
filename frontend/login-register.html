@@ -202,6 +202,62 @@ document.querySelector(".login-form form").addEventListener(
     }
 );
 </script>
+<script>
+    const authTabs = document.querySelectorAll(".auth-tab");
+    const loginFormBox = document.querySelector(".login-form");
+    const registerFormBox = document.querySelector(".register-form");
+
+    authTabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () {
+            authTabs.forEach(function (item) {
+                item.classList.remove("active-auth-tab");
+            });
+
+            tab.classList.add("active-auth-tab");
+
+            if (index === 0) {
+                loginFormBox.style.display = "block";
+                registerFormBox.style.display = "none";
+            } else {
+                loginFormBox.style.display = "none";
+                registerFormBox.style.display = "block";
+            }
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const loginTab = document.querySelectorAll(".auth-tab")[0];
+        const registerTab = document.querySelectorAll(".auth-tab")[1];
+
+        const loginForm = document.querySelector(".login-form");
+        const registerForm = document.querySelector(".register-form");
+
+        // Show only Login when the page first opens
+        loginForm.style.display = "block";
+        registerForm.style.display = "none";
+
+        loginTab.classList.add("active-auth-tab");
+        registerTab.classList.remove("active-auth-tab");
+
+        loginTab.addEventListener("click", function () {
+            loginForm.style.display = "block";
+            registerForm.style.display = "none";
+
+            loginTab.classList.add("active-auth-tab");
+            registerTab.classList.remove("active-auth-tab");
+        });
+
+        registerTab.addEventListener("click", function () {
+            loginForm.style.display = "none";
+            registerForm.style.display = "block";
+
+            registerTab.classList.add("active-auth-tab");
+            loginTab.classList.remove("active-auth-tab");
+        });
+    });
+</script>
 
 </body>
 </html>

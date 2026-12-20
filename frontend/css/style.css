@@ -1398,3 +1398,21 @@ td:first-child {
         font-size: 2.3rem;
     }
 }
+/* Show Login and Register as separate tabs */
+.auth-content {
+    display: block;
+}
+
+.login-form,
+.register-form {
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.login-form {
+    border-right: none;
+}
+
+.register-form {
+    display: none;
+}
