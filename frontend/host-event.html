@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Host an Event - SideQuest Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">SideQuest Campus</a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="explore.html">Explore Events</a>
+        <a href="host-event.html">Host Event</a>
+        <a href="my-rsvps.html">My RSVP</a>
+        <a href="manage-events.html">Manage Events</a>
+        <a href="past-recaps.html">Past Recaps</a>
+        <a href="safety.html">Safety Rules</a>
+        <a href="login-register.html">Login / Register</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="page-header host-header">
+        <p class="label">SIDEQUEST CAMPUS</p>
+        <h1>Create a New SideQuest</h1>
+        <p>
+            Turn a simple idea into a small campus meetup.
+            Keep it clear, welcoming and easy to join.
+        </p>
+    </section>
+
+    <section class="form-section">
+
+        <form class="event-form">
+
+            <div class="form-group full-width">
+                <label for="event-title">Event Title</label>
+                <input
+                    type="text"
+                    id="event-title"
+                    placeholder="e.g. Picnic by the tasik"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" required>
+                    <option value="">Select a category</option>
+                    <option>Sports</option>
+                    <option>Gaming</option>
+                    <option>Study</option>
+                    <option>Creative</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="slots">Max Participant Slots</label>
+                <input
+                    type="number"
+                    id="slots"
+                    placeholder="e.g. 10"
+                    min="1"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="time">Time</label>
+                <input type="time" id="time" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="venue">Venue / Location</label>
+                <input
+                    type="text"
+                    id="venue"
+                    placeholder="e.g. Tasik G3"
+                    required
+                >
+            </div>
+
+            <div class="form-group full-width">
+                <label for="description">Description</label>
+                <textarea
+                    id="description"
+                    rows="6"
+                    maxlength="600"
+                    placeholder="Describe the activity, what to bring and whether beginners are welcome..."
+                    required
+                ></textarea>
+                <small>Keep it friendly and specific. Maximum 600 characters.</small>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="banner">Cover Banner</label>
+                <input
+                    type="file"
+                    id="banner"
+                    accept=".jpg,.jpeg,.png"
+                >
+                <small>JPG or PNG, up to 5 MB</small>
+            </div>
+
+            <div class="form-note full-width">
+                Your event will be reviewed against campus safety guidelines.
+            </div>
+
+            <button type="submit" class="btn primary-btn submit-button">
+                Publish Event
+            </button>
+
+        </form>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div>
+        <h3>SideQuest Campus</h3>
+        <p>Small meetups. Real campus connections.</p>
+    </div>
+
+    <div class="footer-links">
+        <a href="explore.html">Explore</a>
+        <a href="host-event.html">Host an event</a>
+        <a href="safety.html">Safety</a>
+    </div>
+
+    <p>© 2026 SideQuest Campus</p>
+</footer>
+
+<script src="js/script.js"></script>
+
+</body>
+</html>

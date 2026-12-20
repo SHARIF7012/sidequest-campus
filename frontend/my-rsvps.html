@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My RSVPs - SideQuest Campus</title>
+    <link rel="stylesheet" href="/sidequest-campus/frontend/css/style.css">
+
+    <style>
+        .rsvp-tabs {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .rsvp-tab {
+            border: none;
+            background: none;
+            padding: 15px 0;
+            cursor: pointer;
+            color: #555;
+            font-size: 15px;
+        }
+
+        .rsvp-tab.active {
+            color: #286b59;
+            border-bottom: 2px solid #286b59;
+            font-weight: bold;
+        }
+
+        .rsvp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .rsvp-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 22px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .rsvp-category {
+            display: inline-block;
+            background: #e6f1ec;
+            color: #286b59;
+            padding: 6px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .rsvp-card h2 {
+            margin: 18px 0;
+            font-size: 22px;
+        }
+
+        .rsvp-info {
+            border-top: 1px dashed #ddd;
+            border-bottom: 1px dashed #ddd;
+            padding: 15px 0;
+            margin: 15px 0;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .rsvp-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .btn-view,
+        .btn-cancel {
+            padding: 10px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-view {
+            background: #286b59;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: white;
+            color: #a33;
+            border: 1px solid #bbb;
+        }
+
+        .empty-message {
+            color: #666;
+            padding: 30px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="container nav-container">
+        <a href="index.html" class="brand">SideQuest Campus</a>
+
+        <nav class="main-nav">
+            <a href="index.html">Home</a>
+            <a href="explore.html">Explore Events</a>
+            <a href="host-event.html">Host Event</a>
+            <a href="my-rsvps.html">My RSVP</a>
+            <a href="manage-events.html">Manage Events</a>
+            <a href="past-recaps.html">Past Recaps</a>
+            <a href="safety.html">Safety Rules</a>
+            <a href="login-register.html">Login / Register</a>
+        </nav>
+    </div>
+</header>
+
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">STUDENT DASHBOARD</p>
+        <h1>My RSVPs</h1>
+        <p>Keep your entry passes handy and manage the events you have joined.</p>
+    </div>
+</section>
+
+<main class="container page-content">
+
+    <div class="rsvp-tabs">
+        <button class="rsvp-tab active" id="upcomingTab">
+            Upcoming Quests
+        </button>
+
+        <button class="rsvp-tab" id="pastTab">
+            Past Joined Quests
+        </button>
+    </div>
+
+    <div id="rsvpMessage" class="empty-message">
+        Loading your RSVPs...
+    </div>
+
+    <div id="rsvpGrid" class="rsvp-grid"></div>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-container">
+        <div>
+            <h3>SideQuest Campus</h3>
+            <p>Small meetups. Real campus connections.</p>
+        </div>
+
+        <div class="footer-links">
+            <a href="explore.html">Explore</a>
+            <a href="host-event.html">Host an event</a>
+            <a href="safety.html">Safety</a>
+        </div>
+
+        <p>© 2026 SideQuest Campus</p>
+    </div>
+</footer>
+
+<script src="js/script.js"></script>
+
+<script>
+    const rsvpGrid = document.getElementById("rsvpGrid");
+    const rsvpMessage = document.getElementById("rsvpMessage");
+    const upcomingTab = document.getElementById("upcomingTab");
+    const pastTab = document.getElementById("pastTab");
+
+    let currentStatus = "joined";
+
+    function formatDate(dateValue) {
+        const date = new Date(dateValue.replace(" ", "T"));
+
+        return date.toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    }
+
+    function formatTime(dateValue) {
+        const date = new Date(dateValue.replace(" ", "T"));
+
+        return date.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    }
+
+    async function loadRsvps(status = "joined") {
+        currentStatus = status;
+
+        rsvpGrid.innerHTML = "";
+        rsvpMessage.textContent = "Loading your RSVPs...";
+
+        try {
+            const response = await fetch(
+                "../api/my_rsvps.php?status=" + encodeURIComponent(status),
+                {
+                    method: "GET",
+                    credentials: "include",
+                    cache: "no-store"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                rsvpMessage.textContent =
+                    result.error || "Unable to load your RSVPs.";
+                return;
+            }
+
+            if (!Array.isArray(result) || result.length === 0) {
+                rsvpMessage.textContent =
+                    status === "joined"
+                        ? "You have not joined any upcoming events yet."
+                        : "You have no past RSVPs.";
+                return;
+            }
+
+            rsvpMessage.textContent = "";
+
+            result.forEach(event => {
+                const card = document.createElement("article");
+                card.className = "rsvp-card";
+
+                const cancelButton =
+                    status === "joined"
+                        ? `
+                            <button class="btn-cancel"
+                                onclick="cancelRsvp(${event.event_id})">
+                                Cancel RSVP
+                            </button>
+                          `
+                        : "";
+
+                card.innerHTML = `
+                    <span class="rsvp-category">
+                        ${event.category_name || "Event"}
+                    </span>
+
+                    <h2>${event.title}</h2>
+
+                    <div class="rsvp-info">
+                        <strong>Date:</strong>
+                        ${formatDate(event.event_date)}
+                        <br>
+
+                        <strong>Time:</strong>
+                        ${formatTime(event.event_date)}
+                        <br>
+
+                        <strong>Venue:</strong>
+                        ${event.venue}
+                        <br>
+
+                        <strong>Participants:</strong>
+                        ${event.participant_count} / ${event.max_slots}
+                    </div>
+
+                    <p>
+                        <strong>Host:</strong>
+                        ${event.host_name}
+                    </p>
+
+                    <div class="rsvp-actions">
+                        <a class="btn-view"
+                           href="event-details.html?id=${event.event_id}">
+                            View Details
+                        </a>
+
+                        ${cancelButton}
+                    </div>
+                `;
+
+                rsvpGrid.appendChild(card);
+            });
+
+        } catch (error) {
+            console.error(error);
+            rsvpMessage.textContent =
+                "Unable to connect to the RSVP server.";
+        }
+    }
+
+    async function cancelRsvp(eventId) {
+        const confirmed = confirm(
+            "Are you sure you want to cancel this RSVP?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                "../api/rsvps.php?event_id=" + eventId,
+                {
+                    method: "DELETE",
+                    credentials: "include"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.error || "Unable to cancel RSVP.");
+                return;
+            }
+
+            alert("RSVP cancelled successfully.");
+            loadRsvps(currentStatus);
+
+        } catch (error) {
+            console.error(error);
+            alert("Unable to connect to the RSVP server.");
+        }
+    }
+
+    upcomingTab.addEventListener("click", function () {
+        upcomingTab.classList.add("active");
+        pastTab.classList.remove("active");
+        loadRsvps("joined");
+    });
+
+    pastTab.addEventListener("click", function () {
+        pastTab.classList.add("active");
+        upcomingTab.classList.remove("active");
+        loadRsvps("cancelled");
+    });
+
+    loadRsvps("joined");
+</script>
+
+</body>
+</html>

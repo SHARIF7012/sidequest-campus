@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login and Register - SideQuest Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">SideQuest Campus</a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="explore.html">Explore Events</a>
+        <a href="host-event.html">Host Event</a>
+        <a href="my-rsvps.html">My RSVP</a>
+        <a href="manage-events.html">Manage Events</a>
+        <a href="past-recaps.html">Past Recaps</a>
+        <a href="safety.html">Safety Rules</a>
+        <a href="login-register.html">Login / Register</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="auth-section">
+
+        <div class="auth-card">
+
+            <div class="auth-tabs">
+                <button class="auth-tab active-auth-tab">Login</button>
+                <button class="auth-tab">Register</button>
+            </div>
+
+            <div class="auth-content">
+
+                <div class="login-form">
+                    <p class="label">SIDEQUEST CAMPUS</p>
+                    <h1>Welcome back</h1>
+
+                    <form>
+                        <div class="form-group">
+                            <label for="login-email">Student Email</label>
+                            <input
+                                type="email"
+                                id="login-email"
+                                placeholder="name@student.uthm.edu.my"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <input
+                                type="password"
+                                id="login-password"
+                                placeholder="Enter your password"
+                                required
+                            >
+                        </div>
+
+                        <label class="remember-option">
+                            <input type="checkbox">
+                            Remember me
+                        </label>
+
+                        <button type="submit" class="btn primary-btn full-button">
+                            Login
+                        </button>
+                    </form>
+                </div>
+
+                <div class="register-form">
+                    <p class="label">JOIN SIDEQUEST</p>
+                    <h1>Create your account</h1>
+
+                    <form>
+                        <div class="form-group">
+                            <label for="full-name">Full Name</label>
+                            <input
+                                type="text"
+                                id="full-name"
+                                placeholder="e.g. Seri El"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="matric-number">Matric Number</label>
+                            <input
+                                type="text"
+                                id="matric-number"
+                                placeholder="e.g. AI240070"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="register-email">Student Email</label>
+                            <input
+                                type="email"
+                                id="register-email"
+                                placeholder="name@student.uthm.edu.my"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="register-password">Password</label>
+                            <input
+                                type="password"
+                                id="register-password"
+                                placeholder="Minimum 12 characters"
+                                minlength="12"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm-password">Confirm Password</label>
+                            <input
+                                type="password"
+                                id="confirm-password"
+                                placeholder="Enter password again"
+                                minlength="12"
+                                required
+                            >
+                        </div>
+
+                        <button type="submit" class="btn primary-btn full-button">
+                            Register
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <p class="auth-note">
+                By continuing, you agree to the SideQuest Campus Community Rules
+                and Privacy Notice.
+            </p>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div>
+        <h3>SideQuest Campus</h3>
+        <p>Small meetups. Real campus connections.</p>
+    </div>
+
+    <div class="footer-links">
+        <a href="explore.html">Explore</a>
+        <a href="host-event.html">Host an event</a>
+        <a href="safety.html">Safety</a>
+    </div>
+
+    <p>© 2026 SideQuest Campus</p>
+</footer>
+
+<script src="js/script.js"></script>
+
+<script>
+document.querySelector(".login-form form").addEventListener(
+    "submit",
+    async function (event) {
+        event.preventDefault();
+
+        const email = document.querySelector("#login-email").value.trim();
+        const password = document.querySelector("#login-password").value;
+
+        try {
+            const response = await fetch("../api/login.php", {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.error || "Login failed.");
+                return;
+            }
+
+            alert("Login successful. Welcome, " + result.user.full_name + "!");
+            window.location.href = "index.html";
+        } catch (error) {
+            alert("Unable to connect to the login server.");
+        }
+    }
+);
+</script>
+
+</body>
+</html>

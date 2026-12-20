@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Details - SideQuest Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">SideQuest Campus</a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="explore.html">Explore Events</a>
+        <a href="host-event.html">Host Event</a>
+        <a href="my-rsvps.html">My RSVP</a>
+        <a href="manage-events.html">Manage Events</a>
+        <a href="past-recaps.html">Past Recaps</a>
+        <a href="safety.html">Safety Rules</a>
+        <a href="login-register.html">Login / Register</a>
+    </nav>
+</header>
+
+<main>
+
+    <div class="breadcrumb">
+        Home &gt; Explore Events &gt;
+        <span id="breadcrumb-title">Event Details</span>
+    </div>
+
+    <section class="details-section">
+
+        <div class="details-main">
+            <span id="event-category" class="event-tag">EVENT</span>
+
+            <h1 id="event-title">Loading event...</h1>
+
+            <h2>About this SideQuest</h2>
+
+            <p id="event-description">
+                Loading event information...
+            </p>
+
+            <div class="host-box">
+                <h2>Your host</h2>
+                <h3 id="host-name">Loading...</h3>
+                <p>SideQuest Campus host</p>
+            </div>
+        </div>
+
+        <aside class="details-card">
+
+            <div class="detail-item">
+                <span>DATE</span>
+                <strong id="event-date">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>TIME</span>
+                <strong id="event-time">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>VENUE</span>
+                <strong id="event-venue">Loading...</strong>
+            </div>
+
+            <div class="slot-box">
+                <strong>
+                    <span id="participant-count">0</span> /
+                    <span id="max-slots">0</span> Slots Filled
+                </strong>
+
+                <span>
+                    <span id="available-slots">0</span> SPOTS LEFT
+                </span>
+            </div>
+
+            <p class="small-text">
+                Small group event · Confirmation is instant
+            </p>
+
+            <button type="button" class="btn primary-btn full-button">
+                RSVP Now
+            </button>
+
+            <p class="agreement">
+                By RSVPing, you agree to follow campus safety rules.
+            </p>
+
+        </aside>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+
+    <div>
+        <h3>SideQuest Campus</h3>
+        <p>Small meetups. Real campus connections.</p>
+    </div>
+
+    <div class="footer-links">
+        <a href="explore.html">Explore</a>
+        <a href="host-event.html">Host an event</a>
+        <a href="safety.html">Safety</a>
+    </div>
+
+    <p>© 2026 SideQuest Campus</p>
+
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+
+    const parameters = new URLSearchParams(window.location.search);
+    const eventId = parameters.get("id");
+
+    const rsvpButton = document.querySelector(
+        ".details-card .full-button"
+    );
+
+    if (!eventId) {
+        document.querySelector("#event-title").textContent =
+            "Event ID is missing.";
+
+        rsvpButton.disabled = true;
+        return;
+    }
+
+    if (rsvpButton) {
+        rsvpButton.addEventListener("click", async function () {
+            try {
+                const response = await fetch("../api/rsvps.php", {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        event_id: Number(eventId)
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(result.error || "RSVP failed.");
+                    return;
+                }
+
+                alert("RSVP successful.");
+
+                document.querySelector("#participant-count").textContent =
+                    result.participant_count;
+
+                document.querySelector("#available-slots").textContent =
+                    result.available_slots;
+
+            } catch (error) {
+                console.error(error);
+                alert("Unable to connect to the RSVP server.");
+            }
+        });
+    }
+
+    try {
+        const response = await fetch(
+            "../api/events.php?id=" + encodeURIComponent(eventId)
+        );
+
+        const event = await response.json();
+
+        if (!response.ok) {
+            throw new Error(event.error || "Event could not be found.");
+        }
+
+        const eventDate = new Date(
+            event.event_date.replace(" ", "T")
+        );
+
+        document.querySelector("#event-category").textContent =
+            event.category_name;
+
+        document.querySelector("#event-title").textContent =
+            event.title;
+
+        document.querySelector("#breadcrumb-title").textContent =
+            event.title;
+
+        document.querySelector("#event-description").textContent =
+            event.description;
+
+        document.querySelector("#host-name").textContent =
+            event.host_name;
+
+        document.querySelector("#event-date").textContent =
+            eventDate.toLocaleDateString("en-MY", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            });
+
+        document.querySelector("#event-time").textContent =
+            eventDate.toLocaleTimeString("en-MY", {
+                hour: "numeric",
+                minute: "2-digit"
+            });
+
+        document.querySelector("#event-venue").textContent =
+            event.venue;
+
+        document.querySelector("#participant-count").textContent =
+            event.participant_count;
+
+        document.querySelector("#max-slots").textContent =
+            event.max_slots;
+
+        document.querySelector("#available-slots").textContent =
+            event.available_slots;
+
+    } catch (error) {
+        console.error(error);
+
+        document.querySelector("#event-title").textContent =
+            "Unable to load event details.";
+
+        rsvpButton.disabled = true;
+    }
+
+});
+</script>
+
+</body>
+</html>

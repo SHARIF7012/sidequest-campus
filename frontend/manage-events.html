@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Events - SideQuest Campus</title>
+    <link rel="stylesheet" href="/sidequest-campus/frontend/css/style.css">
+
+    <style>
+        .attendees-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.55);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .attendees-box {
+            width: 100%;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 28px;
+            background: white;
+            border-radius: 12px;
+        }
+
+        .attendees-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            border: none;
+            background: transparent;
+            color: #777;
+            cursor: pointer;
+            font-size: 26px;
+        }
+
+        .attendees-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .attendees-table th,
+        .attendees-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .attendees-table th {
+            background: #e9f1eb;
+        }
+
+        .attendee-button {
+            margin-top: 8px;
+            margin-left: 5px;
+            padding: 8px 11px;
+            border: none;
+            border-radius: 5px;
+            background: #356b58;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">SideQuest Campus</a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="explore.html">Explore Events</a>
+        <a href="host-event.html">Host Event</a>
+        <a href="my-rsvps.html">My RSVP</a>
+        <a href="manage-events.html">Manage Events</a>
+        <a href="past-recaps.html">Past Recaps</a>
+        <a href="safety.html">Safety Rules</a>
+        <a href="login-register.html">Login / Register</a>
+    </nav>
+</header>
+
+<section class="page-header">
+    <p class="label">HOST DASHBOARD</p>
+    <h1>Manage Events</h1>
+    <p>View and manage the SideQuests you have hosted.</p>
+</section>
+
+<main class="dashboard-section">
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>TOTAL EVENTS</span>
+            <strong id="totalEvents">0</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>TOTAL PARTICIPANTS</span>
+            <strong id="totalParticipants">0</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>TOTAL AVAILABLE SLOTS</span>
+            <strong id="totalSlots">0</strong>
+        </div>
+    </div>
+
+    <div class="table-heading">
+        <h2>Your Hosted Events</h2>
+    </div>
+
+    <p id="message" class="section-description">
+        Loading your events...
+    </p>
+
+    <div class="table-container">
+        <table id="eventsTable">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Venue</th>
+                    <th>Participants</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="eventsBody"></tbody>
+        </table>
+    </div>
+
+</main>
+
+<div id="attendeesModal" class="attendees-modal">
+    <div class="attendees-box">
+
+        <div class="attendees-header">
+            <h2 id="attendeesTitle">Event Attendees</h2>
+
+            <button class="close-modal" onclick="closeAttendees()">
+                &times;
+            </button>
+        </div>
+
+        <p id="attendeesMessage">Loading attendees...</p>
+
+        <table id="attendeesTable" class="attendees-table">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Matric Number</th>
+                    <th>Registered At</th>
+                </tr>
+            </thead>
+
+            <tbody id="attendeesBody"></tbody>
+        </table>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <div>
+        <h3>SideQuest Campus</h3>
+        <p>Small meetups. Real campus connections.</p>
+    </div>
+
+    <div class="footer-links">
+        <a href="explore.html">Explore</a>
+        <a href="host-event.html">Host an event</a>
+        <a href="safety.html">Safety</a>
+    </div>
+
+    <p>© 2026 SideQuest Campus</p>
+</footer>
+
+<script>
+    const eventsBody = document.getElementById("eventsBody");
+    const message = document.getElementById("message");
+
+    function formatDate(dateValue) {
+        const date = new Date(dateValue.replace(" ", "T"));
+
+        return date.toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    }
+
+    function formatDateTime(dateValue) {
+        const date = new Date(dateValue.replace(" ", "T"));
+
+        return date.toLocaleString("en-GB", {
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+    }
+
+    async function loadHostedEvents() {
+        try {
+            const response = await fetch("../api/my_hosted_events.php", {
+                method: "GET",
+                credentials: "include",
+                cache: "no-store"
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                message.textContent =
+                    result.error || "Unable to load hosted events.";
+                return;
+            }
+
+            if (!Array.isArray(result) || result.length === 0) {
+                message.textContent = "You have not hosted any events yet.";
+                document.getElementById("eventsTable").style.display = "none";
+                return;
+            }
+
+            message.textContent = "";
+
+            let totalParticipants = 0;
+            let totalSlots = 0;
+
+            result.forEach(event => {
+                totalParticipants += Number(event.participant_count || 0);
+                totalSlots += Number(event.max_slots || 0);
+
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${event.title}</td>
+                    <td>${event.category_name || "Event"}</td>
+                    <td>${formatDate(event.event_date)}</td>
+                    <td>${event.venue}</td>
+                    <td>
+                        ${event.participant_count || 0}
+                        / ${event.max_slots}
+                    </td>
+                    <td>
+                        <a class="table-button"
+                           href="event-details.html?id=${event.event_id}">
+                            View Details
+                        </a>
+
+                        <button class="attendee-button"
+                                onclick="loadAttendees(${event.event_id})">
+                            Attendees
+                        </button>
+                    </td>
+                `;
+
+                eventsBody.appendChild(row);
+            });
+
+            document.getElementById("totalEvents").textContent = result.length;
+            document.getElementById("totalParticipants").textContent =
+                totalParticipants;
+            document.getElementById("totalSlots").textContent = totalSlots;
+
+        } catch (error) {
+            console.error(error);
+            message.textContent =
+                "Unable to connect to the event server.";
+        }
+    }
+
+    async function loadAttendees(eventId) {
+        const modal = document.getElementById("attendeesModal");
+        const attendeesMessage =
+            document.getElementById("attendeesMessage");
+        const attendeesBody =
+            document.getElementById("attendeesBody");
+
+        modal.style.display = "flex";
+        attendeesMessage.textContent = "Loading attendees...";
+        attendeesBody.innerHTML = "";
+
+        try {
+            const response = await fetch(
+                "../api/event_attendees.php?event_id=" + eventId,
+                {
+                    method: "GET",
+                    credentials: "include",
+                    cache: "no-store"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                attendeesMessage.textContent =
+                    result.error || "Unable to load attendees.";
+                return;
+            }
+
+            if (!Array.isArray(result) || result.length === 0) {
+                attendeesMessage.textContent =
+                    "No students have joined this event yet.";
+                return;
+            }
+
+            attendeesMessage.textContent = "";
+
+            result.forEach(attendee => {
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${attendee.full_name}</td>
+                    <td>${attendee.matric_no}</td>
+                    <td>${formatDateTime(attendee.registered_at)}</td>
+                `;
+
+                attendeesBody.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            attendeesMessage.textContent =
+                "Unable to connect to the attendee server.";
+        }
+    }
+
+    function closeAttendees() {
+        document.getElementById("attendeesModal").style.display = "none";
+    }
+
+    window.addEventListener("click", function (event) {
+        const modal = document.getElementById("attendeesModal");
+
+        if (event.target === modal) {
+            closeAttendees();
+        }
+    });
+
+    loadHostedEvents();
+</script>
+
+<script src="js/logout.js"></script>
+
+</body>
+</html>
