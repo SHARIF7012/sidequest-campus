@@ -3,73 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Manage Events - SideQuest Campus</title>
 
-    <link rel="stylesheet"
-          href="/sidequest-campus/frontend/css/style.css">
+    <link rel="stylesheet" href="css/style.css">
 
     <style>
-        .attendees-modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.55);
+        [hidden] {
+            display: none !important;
         }
 
-        .attendees-box {
-            width: 100%;
-            max-width: 700px;
-            max-height: 80vh;
-            overflow-y: auto;
-            padding: 28px;
-            background: white;
-            border-radius: 12px;
-        }
-
-        .attendees-header {
+        .actions {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 20px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .close-modal {
-            border: none;
-            background: transparent;
-            color: #777;
-            cursor: pointer;
-            font-size: 26px;
-        }
-
-        .attendees-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .attendees-table th,
-        .attendees-table td {
-            padding: 12px;
-            border-bottom: 1px solid #ddd;
-            text-align: left;
-        }
-
-        .attendees-table th {
-            background: #e9f1eb;
-        }
-
-        .attendee-button {
-            margin-left: 5px;
-            padding: 8px 11px;
-            border: none;
+        .action-button {
+            display: inline-block;
+            padding: 8px 12px;
+            border: 0;
             border-radius: 5px;
             background: #356b58;
             color: white;
-            cursor: pointer;
+            font: inherit;
             font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .action-button.danger {
+            background: #a33232;
+        }
+
+        .action-button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .action-button:focus-visible {
+            outline: 3px solid #e5ad32;
+        }
+
+        .banner-thumb {
+            display: block;
+            width: 100px;
+            height: 65px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        dialog {
+            margin: auto;
+            width: calc(100% - 32px);
+            max-width: 750px;
+            max-height: 90vh;
+            padding: 25px;
+            overflow: auto;
+            border: 0;
+            border-radius: 12px;
+            background: white;
+            color: #27332e;
+        }
+
+        dialog::backdrop {
+            background: rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .close-button {
+            border: 0;
+            background: transparent;
+            color: #27332e;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        .edit-fields {
+            border: 0;
+            padding: 0;
+            min-width: 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .edit-fields .wide {
+            grid-column: 1 / -1;
+        }
+
+        .edit-actions {
+            margin-top: 20px;
+        }
+
+        .modal-message {
+            margin: 15px 0;
+            color: #a33232;
+        }
+
+        .banner-preview {
+            display: block;
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+            margin: 10px 0;
+        }
+
+        .attendees-scroll {
+            overflow-x: auto;
+        }
+
+        #attendeesTable {
+            min-width: 480px;
+        }
+
+        @media (max-width: 600px) {
+            .edit-fields {
+                grid-template-columns: 1fr;
+            }
+
+            dialog {
+                padding: 20px;
+            }
         }
     </style>
 </head>
@@ -79,12 +142,14 @@
 <header class="navbar">
     <a href="index.html" class="logo">SideQuest Campus</a>
 
-    <nav>
+    <nav aria-label="Main navigation">
         <a href="index.html">Home</a>
         <a href="explore.html">Explore Events</a>
         <a href="host-event.html">Host Event</a>
         <a href="my-rsvps.html">My RSVP</a>
-        <a href="manage-events.html">Manage Events</a>
+        <a href="manage-events.html" aria-current="page">
+            Manage Events
+        </a>
         <a href="past-recaps.html">Past Recaps</a>
         <a href="safety.html">Safety Rules</a>
         <a href="login-register.html">Login / Register</a>
@@ -93,8 +158,13 @@
 
 <section class="page-header">
     <p class="label">HOST DASHBOARD</p>
+
     <h1>Manage Events</h1>
-    <p>View and manage the SideQuests you have hosted.</p>
+
+    <p>
+        Edit your events, replace banners, view attendees
+        or delete an event.
+    </p>
 </section>
 
 <main class="dashboard-section">
@@ -118,22 +188,26 @@
 
     <div class="table-heading">
         <h2>Your Hosted Events</h2>
+
+        <a class="action-button" href="host-event.html">
+            Create Event
+        </a>
     </div>
 
-    <p id="message" class="section-description">
-        Checking login session...
+    <p id="message" class="section-description" role="status">
+        Loading your events...
     </p>
 
-    <div class="table-container">
-        <table id="eventsTable">
+    <div class="table-container" id="eventsContainer" hidden>
+        <table>
             <thead>
                 <tr>
                     <th>Event</th>
                     <th>Category</th>
-                    <th>Date</th>
+                    <th>Date &amp; Time</th>
                     <th>Venue</th>
                     <th>Participants</th>
-                    <th>Action</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -143,33 +217,169 @@
 
 </main>
 
-<div id="attendeesModal" class="attendees-modal">
-    <div class="attendees-box">
+<!-- Edit event -->
+<dialog id="editDialog" aria-labelledby="editHeading">
 
-        <div class="attendees-header">
-            <h2>Event Attendees</h2>
+    <div class="modal-heading">
+        <h2 id="editHeading">Edit Event</h2>
 
-            <button class="close-modal" onclick="closeAttendees()">
-                &times;
+        <button
+            class="close-button"
+            id="closeEdit"
+            type="button"
+            aria-label="Close edit form"
+        >
+            &times;
+        </button>
+    </div>
+
+    <form id="editForm">
+
+        <fieldset class="edit-fields" id="editFields">
+
+            <div class="form-group wide">
+                <label for="editTitle">Event Title</label>
+
+                <input
+                    id="editTitle"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="editCategory">Category</label>
+                <select id="editCategory" required></select>
+            </div>
+
+            <div class="form-group">
+                <label for="editSlots">Maximum Participants</label>
+
+                <input
+                    id="editSlots"
+                    type="number"
+                    min="1"
+                    max="2147483647"
+                    step="1"
+                    required
+                >
+            </div>
+
+            <div class="form-group wide">
+                <label for="editDate">
+                    Date &amp; Time (Malaysia)
+                </label>
+
+                <input
+                    id="editDate"
+                    type="datetime-local"
+                    step="1"
+                    required
+                >
+            </div>
+
+            <div class="form-group wide">
+                <label for="editVenue">Venue</label>
+
+                <input
+                    id="editVenue"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group wide">
+                <label for="editDescription">Description</label>
+
+                <textarea
+                    id="editDescription"
+                    rows="5"
+                    required
+                ></textarea>
+            </div>
+
+            <div class="form-group wide">
+                <label for="editBanner">
+                    Add or Replace Banner
+                </label>
+
+                <img
+                    id="bannerPreview"
+                    class="banner-preview"
+                    alt="Current event banner"
+                    hidden
+                >
+
+                <input
+                    id="editBanner"
+                    type="file"
+                    accept="image/jpeg,image/png"
+                >
+
+                <small>
+                    JPG or PNG, up to 5 MB.
+                    Leave empty to keep the current banner.
+                </small>
+            </div>
+
+        </fieldset>
+
+        <p
+            id="editMessage"
+            class="modal-message"
+            role="status"
+        ></p>
+
+        <div class="edit-actions">
+            <button
+                id="saveEvent"
+                class="action-button"
+                type="submit"
+            >
+                Save Changes
             </button>
         </div>
 
-        <p id="attendeesMessage">Loading attendees...</p>
+    </form>
+</dialog>
 
-        <table class="attendees-table">
+<!-- Attendees -->
+<dialog id="attendeesDialog" aria-labelledby="attendeesHeading">
+
+    <div class="modal-heading">
+        <h2 id="attendeesHeading">Event Attendees</h2>
+
+        <button
+            class="close-button"
+            id="closeAttendees"
+            type="button"
+            aria-label="Close attendee list"
+        >
+            &times;
+        </button>
+    </div>
+
+    <p id="attendeesMessage" role="status"></p>
+
+    <div
+        class="attendees-scroll"
+        id="attendeesContainer"
+        hidden
+    >
+        <table id="attendeesTable">
             <thead>
                 <tr>
                     <th>Full Name</th>
                     <th>Matric Number</th>
-                    <th>Registered At</th>
+                    <th>Registered At (Malaysia)</th>
                 </tr>
             </thead>
 
             <tbody id="attendeesBody"></tbody>
         </table>
-
     </div>
-</div>
+
+</dialog>
 
 <footer class="footer">
     <div>
@@ -183,196 +393,564 @@
         <a href="safety.html">Safety</a>
     </div>
 
-    <p>© 2026 SideQuest Campus</p>
+    <p>&copy; 2026 SideQuest Campus</p>
 </footer>
 
 <script>
-    const eventsBody = document.getElementById("eventsBody");
-    const message = document.getElementById("message");
+"use strict";
 
-    function formatDate(dateValue) {
-        const date = new Date(dateValue.replace(" ", "T"));
+const byId = id => document.getElementById(id);
 
-        return date.toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric"
-        });
-    }
+let activeEvent = null;
+let saving = false;
+let actionBusy = false;
+let attendeeRequest = 0;
 
-    function formatDateTime(dateValue) {
-        const date = new Date(dateValue.replace(" ", "T"));
-
-        return date.toLocaleString("en-GB", {
-            dateStyle: "medium",
-            timeStyle: "short"
-        });
-    }
-
-    async function loadHostedEvents() {
-        try {
-            const response = await fetch(
-                "../api/my_hosted_events.php",
-                {
-                    method: "GET",
-                    credentials: "include",
-                    cache: "no-store"
-                }
-            );
-
-            const result = await response.json();
-
-            if (response.status === 401) {
-                window.location.href = "login-register.html";
-                return;
-            }
-
-            if (!response.ok) {
-                message.textContent =
-                    result.error || "Unable to load hosted events.";
-                return;
-            }
-
-            if (!Array.isArray(result) || result.length === 0) {
-                message.textContent =
-                    "You have not hosted any events yet.";
-
-                document.getElementById("eventsTable").style.display =
-                    "none";
-
-                return;
-            }
-
-            message.textContent = "";
-
-            let totalParticipants = 0;
-            let totalSlots = 0;
-
-            result.forEach(event => {
-                totalParticipants += Number(
-                    event.participant_count || 0
-                );
-
-                totalSlots += Number(event.max_slots || 0);
-
-                const row = document.createElement("tr");
-
-                row.innerHTML = `
-                    <td>${event.title}</td>
-                    <td>${event.category_name || "Event"}</td>
-                    <td>${formatDate(event.event_date)}</td>
-                    <td>${event.venue}</td>
-                    <td>
-                        ${event.participant_count || 0}
-                        / ${event.max_slots}
-                    </td>
-                    <td>
-                        <a class="table-button"
-                           href="event-details.html?id=${event.event_id}">
-                            View Details
-                        </a>
-
-                        <button class="attendee-button"
-                                onclick="loadAttendees(${event.event_id})">
-                            Attendees
-                        </button>
-                    </td>
-                `;
-
-                eventsBody.appendChild(row);
-            });
-
-            document.getElementById("totalEvents").textContent =
-                result.length;
-
-            document.getElementById("totalParticipants").textContent =
-                totalParticipants;
-
-            document.getElementById("totalSlots").textContent =
-                totalSlots;
-
-        } catch (error) {
-            console.error(error);
-            message.textContent =
-                "Unable to connect to the event server.";
-        }
-    }
-
-    async function loadAttendees(eventId) {
-        const modal = document.getElementById("attendeesModal");
-        const attendeesMessage =
-            document.getElementById("attendeesMessage");
-        const attendeesBody =
-            document.getElementById("attendeesBody");
-
-        modal.style.display = "flex";
-        attendeesMessage.textContent = "Loading attendees...";
-        attendeesBody.innerHTML = "";
-
-        try {
-            const response = await fetch(
-                "../api/event_attendees.php?event_id=" + eventId,
-                {
-                    method: "GET",
-                    credentials: "include",
-                    cache: "no-store"
-                }
-            );
-
-            const result = await response.json();
-
-            if (response.status === 401) {
-                window.location.href = "login-register.html";
-                return;
-            }
-
-            if (!response.ok) {
-                attendeesMessage.textContent =
-                    result.error || "Unable to load attendees.";
-                return;
-            }
-
-            if (!Array.isArray(result) || result.length === 0) {
-                attendeesMessage.textContent =
-                    "No students have joined this event yet.";
-                return;
-            }
-
-            attendeesMessage.textContent = "";
-
-            result.forEach(attendee => {
-                const row = document.createElement("tr");
-
-                row.innerHTML = `
-                    <td>${attendee.full_name}</td>
-                    <td>${attendee.matric_no}</td>
-                    <td>${formatDateTime(attendee.registered_at)}</td>
-                `;
-
-                attendeesBody.appendChild(row);
-            });
-
-        } catch (error) {
-            console.error(error);
-            attendeesMessage.textContent =
-                "Unable to connect to the attendee server.";
-        }
-    }
-
-    function closeAttendees() {
-        document.getElementById("attendeesModal").style.display =
-            "none";
-    }
-
-    window.addEventListener("click", function (event) {
-        const modal = document.getElementById("attendeesModal");
-
-        if (event.target === modal) {
-            closeAttendees();
-        }
+// Shared API request helper
+async function api(path, options = {}) {
+    const response = await fetch("../api/" + path, {
+        credentials: "include",
+        cache: "no-store",
+        ...options
     });
 
-    loadHostedEvents();
+    if (response.status === 401) {
+        window.location.replace("login-register.html");
+        throw new Error("Please log in again.");
+    }
+
+    const text = await response.text();
+    let result = null;
+
+    if (text.trim()) {
+        try {
+            result = JSON.parse(text);
+        } catch {
+            throw new Error(
+                "Invalid server response (HTTP " +
+                response.status +
+                ")."
+            );
+        }
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            result?.error ||
+            "Request failed (HTTP " + response.status + ")."
+        );
+    }
+
+    return result;
+}
+
+// Resolve uploaded banner paths
+function mediaURL(path) {
+    if (!path) {
+        return "";
+    }
+
+    try {
+        const base = String(path).startsWith("uploads/")
+            ? new URL("../", location.href)
+            : new URL("./", location.href);
+
+        const url = new URL(path, base);
+
+        return ["http:", "https:"].includes(url.protocol)
+            ? url.href
+            : "";
+    } catch {
+        return "";
+    }
+}
+
+// Display dates in Malaysia time
+function dateText(value) {
+    if (!value) {
+        return "";
+    }
+
+    const text = String(value).replace(" ", "T");
+
+    const isLocalDate =
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(text);
+
+    const date = new Date(
+        isLocalDate ? text + "+08:00" : text
+    );
+
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return date.toLocaleString("en-GB", {
+        timeZone: "Asia/Kuala_Lumpur",
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+// Insert text safely
+function cell(row, value) {
+    const td = document.createElement("td");
+    td.textContent = value ?? "";
+    row.appendChild(td);
+
+    return td;
+}
+
+function action(label, handler, danger = false) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className =
+        "action-button" + (danger ? " danger" : "");
+
+    button.textContent = label;
+    button.addEventListener("click", handler);
+
+    return button;
+}
+
+// Read hosted events
+async function loadHostedEvents() {
+    byId("message").textContent = "Loading your events...";
+    byId("eventsContainer").hidden = true;
+
+    try {
+        const events = await api("my_hosted_events.php");
+
+        if (!Array.isArray(events)) {
+            throw new Error("Invalid event list.");
+        }
+
+        byId("eventsBody").replaceChildren();
+
+        let participants = 0;
+        let available = 0;
+
+        events.forEach(event => {
+            participants += Number(
+                event.participant_count || 0
+            );
+
+            available += Number(
+                event.available_slots ??
+                Math.max(
+                    0,
+                    Number(event.max_slots) -
+                    Number(event.participant_count || 0)
+                )
+            );
+
+            const row = document.createElement("tr");
+
+            const titleCell = cell(row, event.title);
+            const banner = mediaURL(event.banner_img);
+
+            if (banner) {
+                const img = document.createElement("img");
+
+                img.src = banner;
+                img.alt = "Banner for " + event.title;
+                img.className = "banner-thumb";
+
+                img.addEventListener(
+                    "error",
+                    () => img.remove(),
+                    { once: true }
+                );
+
+                titleCell.prepend(img);
+            }
+
+            cell(row, event.category_name);
+            cell(row, dateText(event.event_date));
+            cell(row, event.venue);
+
+            cell(
+                row,
+                `${event.participant_count || 0} / ${event.max_slots}`
+            );
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            const link = document.createElement("a");
+
+            link.className = "action-button";
+            link.href =
+                "event-details.html?id=" +
+                encodeURIComponent(event.event_id);
+
+            link.textContent = "View Details";
+
+            actions.append(
+                link,
+
+                action(
+                    "Attendees",
+                    () => loadAttendees(event)
+                ),
+
+                action(
+                    "Edit / Banner",
+                    () => openEdit(event.event_id)
+                ),
+
+                action(
+                    "Delete",
+                    () => deleteEvent(event),
+                    true
+                )
+            );
+
+            cell(row, "").appendChild(actions);
+            byId("eventsBody").appendChild(row);
+        });
+
+        byId("totalEvents").textContent = events.length;
+        byId("totalParticipants").textContent = participants;
+        byId("totalSlots").textContent = available;
+
+        byId("eventsContainer").hidden =
+            events.length === 0;
+
+        byId("message").textContent = events.length
+            ? ""
+            : "You have not hosted any events yet.";
+
+    } catch (error) {
+        byId("message").textContent = error.message;
+    }
+}
+
+// Open the edit form with the latest event details
+async function openEdit(id) {
+    if (actionBusy || saving) {
+        return;
+    }
+
+    actionBusy = true;
+
+    try {
+        const event = await api(
+            "events.php?id=" + encodeURIComponent(id)
+        );
+
+        if (
+            !event ||
+            Number(event.event_id) !== Number(id)
+        ) {
+            throw new Error("Invalid event details.");
+        }
+
+        activeEvent = event;
+
+        byId("editForm").reset();
+        byId("editMessage").textContent = "";
+
+        byId("editTitle").value = event.title;
+        byId("editVenue").value = event.venue;
+        byId("editDescription").value = event.description;
+
+        byId("editSlots").min = Math.max(
+            1,
+            Number(event.participant_count || 0)
+        );
+
+        byId("editSlots").value = event.max_slots;
+
+        byId("editDate").value =
+            event.event_date.replace(" ", "T");
+
+        // These IDs match your existing Host Event form.
+        const categories = new Map([
+            [1, "Sports"],
+            [2, "Gaming"],
+            [3, "Study"],
+            [4, "Creative"]
+        ]);
+
+        categories.set(
+            Number(event.category_id),
+            event.category_name
+        );
+
+        byId("editCategory").replaceChildren();
+
+        categories.forEach((name, categoryId) => {
+            const option = document.createElement("option");
+
+            option.value = categoryId;
+            option.textContent = name;
+
+            byId("editCategory").appendChild(option);
+        });
+
+        byId("editCategory").value = event.category_id;
+
+        const banner = mediaURL(event.banner_img);
+
+        byId("bannerPreview").hidden = !banner;
+
+        if (banner) {
+            byId("bannerPreview").src = banner;
+        } else {
+            byId("bannerPreview").removeAttribute("src");
+        }
+
+        byId("editDialog").showModal();
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        actionBusy = false;
+    }
+}
+
+// Update event details and optionally upload a banner
+byId("editForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (saving || !activeEvent) {
+        return;
+    }
+
+    const file = byId("editBanner").files[0];
+    const capacity = Number(byId("editSlots").value);
+    const date = byId("editDate").value;
+
+    const payload = {
+        category_id: Number(byId("editCategory").value),
+        title: byId("editTitle").value.trim(),
+        description: byId("editDescription").value.trim(),
+        venue: byId("editVenue").value.trim(),
+        event_date:
+            date.replace("T", " ") +
+            (date.length === 16 ? ":00" : ""),
+        max_slots: capacity
+    };
+
+    // Omitting these fields preserves existing media:
+    // banner_img and recap_video_url.
+
+    if (
+        !payload.title ||
+        !payload.description ||
+        !payload.venue ||
+        !date ||
+        !Number.isInteger(capacity) ||
+        capacity < 1
+    ) {
+        byId("editMessage").textContent =
+            "Please complete all fields correctly.";
+
+        return;
+    }
+
+    if (
+        file &&
+        (
+            !/\.(jpe?g|png)$/i.test(file.name) ||
+            file.size > 5 * 1024 * 1024
+        )
+    ) {
+        byId("editMessage").textContent =
+            "Choose a JPG or PNG banner, up to 5 MB.";
+
+        return;
+    }
+
+    saving = true;
+
+    byId("editFields").disabled = true;
+    byId("saveEvent").disabled = true;
+    byId("closeEdit").disabled = true;
+    byId("editMessage").textContent = "Saving...";
+
+    let detailsSaved = false;
+
+    try {
+        await api(
+            "events.php?id=" +
+            encodeURIComponent(activeEvent.event_id),
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        detailsSaved = true;
+
+        if (file) {
+            byId("editMessage").textContent =
+                "Uploading banner...";
+
+            const body = new FormData();
+
+            body.append(
+                "event_id",
+                String(activeEvent.event_id)
+            );
+
+            body.append("banner", file);
+
+            await api("upload_banner.php", {
+                method: "POST",
+                body: body
+            });
+        }
+
+        byId("editDialog").close();
+        activeEvent = null;
+
+        await loadHostedEvents();
+
+        alert("Event updated successfully.");
+
+    } catch (error) {
+        byId("editMessage").textContent = detailsSaved
+            ? (
+                "Event details saved, but banner upload failed. " +
+                error.message +
+                " Press Save Changes to retry."
+            )
+            : error.message;
+
+        if (detailsSaved) {
+            await loadHostedEvents();
+        }
+
+    } finally {
+        saving = false;
+
+        byId("editFields").disabled = false;
+        byId("saveEvent").disabled = false;
+        byId("closeEdit").disabled = false;
+    }
+});
+
+// Delete an event after confirmation
+async function deleteEvent(event) {
+    if (actionBusy || saving) {
+        return;
+    }
+
+    const confirmed = confirm(
+        `Delete "${event.title}" permanently?\n` +
+        "This also removes its associated RSVPs and recap records. " +
+        "This cannot be undone."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    actionBusy = true;
+
+    try {
+        // Your PHP API expects ?id= and no DELETE body.
+        await api(
+            "events.php?id=" +
+            encodeURIComponent(event.event_id),
+            {
+                method: "DELETE"
+            }
+        );
+
+        await loadHostedEvents();
+
+        alert("Event deleted successfully.");
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        actionBusy = false;
+    }
+}
+
+// Read attendees
+async function loadAttendees(event) {
+    const token = ++attendeeRequest;
+
+    byId("attendeesHeading").textContent =
+        event.title + " Attendees";
+
+    byId("attendeesMessage").textContent =
+        "Loading attendees...";
+
+    byId("attendeesContainer").hidden = true;
+    byId("attendeesBody").replaceChildren();
+
+    byId("attendeesDialog").showModal();
+
+    try {
+        const attendees = await api(
+            "event_attendees.php?event_id=" +
+            encodeURIComponent(event.event_id)
+        );
+
+        if (token !== attendeeRequest) {
+            return;
+        }
+
+        if (!Array.isArray(attendees)) {
+            throw new Error("Invalid attendee list.");
+        }
+
+        attendees.forEach(attendee => {
+            const row = document.createElement("tr");
+
+            cell(row, attendee.full_name);
+            cell(row, attendee.matric_no);
+            cell(row, dateText(attendee.registered_at));
+
+            byId("attendeesBody").appendChild(row);
+        });
+
+        byId("attendeesContainer").hidden =
+            attendees.length === 0;
+
+        byId("attendeesMessage").textContent =
+            attendees.length
+                ? ""
+                : "No students have joined this event yet.";
+
+    } catch (error) {
+        if (token === attendeeRequest) {
+            byId("attendeesMessage").textContent =
+                error.message;
+        }
+    }
+}
+
+// Close dialogs
+byId("closeEdit").addEventListener("click", () => {
+    if (!saving) {
+        byId("editDialog").close();
+    }
+});
+
+byId("editDialog").addEventListener("cancel", event => {
+    if (saving) {
+        event.preventDefault();
+    }
+});
+
+byId("closeAttendees").addEventListener("click", () => {
+    byId("attendeesDialog").close();
+});
+
+byId("attendeesDialog").addEventListener("close", () => {
+    attendeeRequest += 1;
+});
+
+loadHostedEvents();
 </script>
 
 <script src="js/logout.js"></script>
