@@ -202,7 +202,7 @@
 
         try {
             const response = await fetch(
-                "../api/my_rsvps.php?status=" + encodeURIComponent(status),
+               "../api/my_rsvps.php?status=joined",
                 {
                     method: "GET",
                     credentials: "include",
@@ -218,7 +218,24 @@
                 return;
             }
 
-            if (!Array.isArray(result) || result.length === 0) {
+            const now = Date.now();
+
+const filteredEvents = Array.isArray(result)
+    ? result.filter(function (event) {
+
+        const eventDate = new Date(
+            event.event_date.replace(" ", "T") + "+08:00"
+        ).getTime();
+
+        if (status === "joined") {
+            return eventDate > now;
+        }
+
+        return eventDate <= now;
+    })
+    : [];
+
+if (filteredEvents.length === 0) {
                 rsvpMessage.textContent =
                     status === "joined"
                         ? "You have not joined any upcoming events yet."
@@ -228,7 +245,7 @@
 
             rsvpMessage.textContent = "";
 
-            result.forEach(event => {
+            filteredEvents.forEach(event => {
                 const card = document.createElement("article");
                 card.className = "rsvp-card";
 
@@ -334,7 +351,7 @@
     pastTab.addEventListener("click", function () {
         pastTab.classList.add("active");
         upcomingTab.classList.remove("active");
-        loadRsvps("cancelled");
+        loadRsvps("past");
     });
 
     loadRsvps("joined");

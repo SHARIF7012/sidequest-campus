@@ -1,8 +1,50 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const API_URL = "../api/events.php?scope=all";
+
+    const isHomePage =
+        document.getElementById("homeEventGrid") !== null;
+
+    const API_URL = isHomePage
+        ? "../api/events.php?scope=next48h"
+        : "../api/events.php?scope=all";
+
     const searchInput = document.querySelector(".filter-section input");
     const filterSelects = document.querySelectorAll(".filter-section select");
     const eventGrid = document.querySelector(".event-grid");
+    // Automatically select the category from the Home page
+const selectedFromHome = new URLSearchParams(
+    window.location.search
+).get("category");
+
+if (selectedFromHome && filterSelects[0]) {
+
+    const matchingOption = Array.from(
+        filterSelects[0].options
+    ).find(function (option) {
+        return option.textContent.trim().toLowerCase() ===
+            selectedFromHome.toLowerCase();
+    });
+
+    if (matchingOption) {
+        filterSelects[0].value = matchingOption.value;
+    }
+}
+    if (isHomePage && eventGrid) {
+    eventGrid.addEventListener("click", function (event) {
+        const card = event.target.closest(".event-card");
+
+        if (!card || event.target.closest("a")) {
+            return;
+        }
+
+        const detailsLink = card.querySelector(
+            'a[href^="event-details.html?id="]'
+        );
+
+        if (detailsLink) {
+            window.location.href = detailsLink.href;
+        }
+    });
+}
 
     function escapeHTML(value) {
         return String(value ?? "")
@@ -210,7 +252,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 selectedCategory === "" ||
                 selectedCategory === "all" ||
                 selectedCategory === "all categories" ||
-                cardText.includes(selectedCategory);
+               card.querySelector(".event-image span")
+    ?.textContent.trim().toLowerCase() === selectedCategory;
 
             const visible = matchesSearch && matchesCategory;
 
